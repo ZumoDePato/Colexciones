@@ -12,7 +12,7 @@
 <style>
 :root{color-scheme:dark;--bg:#0d0820;--bg2:#160e33;--panel:#1c1440;--panel2:#251a55;--line:rgba(170,140,255,.18);--ink:#f4f0ff;--mut:#a79fc9;--acc:#7c4dff;--acc2:#a77bff;--gold:#ffcf4a;--hd:'Fredoka','Nunito',system-ui,sans-serif;--bd:'Nunito',system-ui,sans-serif;--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;touch-action:manipulation;overscroll-behavior:none}
+html,body{height:100%;touch-action:manipulation;overscroll-behavior:none;overflow-x:hidden;max-width:100%}
 body{margin:0;background:radial-gradient(120% 60% at 80% -10%,#3a1c86 0%,transparent 55%),radial-gradient(90% 50% at -10% 110%,#2a1270 0%,transparent 60%),var(--bg);background-attachment:fixed;color:var(--ink);font:600 16px/1.45 var(--bd);overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%}
 input,textarea{-webkit-user-select:text;user-select:text}
 h1,h2,h3,b,.hd{font-family:var(--hd);font-weight:600;letter-spacing:.2px}
@@ -210,7 +210,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .fc.on{background:var(--acc);color:#fff;box-shadow:0 0 18px -4px var(--acc)}
 .sortrow{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;gap:10px}
 .sel{position:relative}
-.sel select{appearance:none;-webkit-appearance:none;height:44px;padding:0 38px 0 14px;border-radius:14px;border:0;background:var(--panel2);color:var(--ink);font:700 15px var(--bd)}
+.sel select{appearance:none;-webkit-appearance:none;height:44px;padding:0 38px 0 14px;border-radius:14px;border:0;background:var(--panel2);color:var(--ink);font:700 16px var(--bd)}
 .sel::after{content:"▾";position:absolute;right:14px;top:11px;color:var(--acc2);pointer-events:none}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px;padding-top:10px}
 @media(min-width:520px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
@@ -280,8 +280,10 @@ nav .plus svg{width:34px;height:34px;stroke-width:3}
 
 <!-- ============ OVERLAYS: detail, form, reveal, confirm ============ -->
 <style>
-.ov{position:fixed;inset:0;z-index:50;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(100% 60% at 50% 20%,var(--og,#2d1670),transparent 70%),#0b0620;padding:calc(var(--st) + 12px) 18px calc(var(--sb) + 30px);visibility:hidden;opacity:0;transform:translateY(14px) scale(.985);transition:opacity .5s ease,transform .65s cubic-bezier(.22,1,.36,1),visibility .65s}
+.ov{position:fixed;inset:0;z-index:50;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:radial-gradient(100% 60% at 50% 20%,var(--og,#2d1670),transparent 70%),#0b0620;padding:calc(var(--st) + 12px) 18px calc(var(--sb) + 30px);visibility:hidden;opacity:0;transform:translateY(14px) scale(.985);transition:opacity .5s ease,transform .65s cubic-bezier(.22,1,.36,1),visibility .65s}
 .ov.on{visibility:visible;opacity:1;transform:none}
+#frm,#frm.on{transform:none}
+#frm{transition:opacity .45s ease,visibility .45s}
 .ov .wrap{max-width:520px;margin:0 auto}
 .stage{perspective:1000px;display:grid;place-items:center;padding:34px 0 20px;touch-action:pan-y}
 .stage .wrapc{width:min(72vw,320px);animation:float 7s cubic-bezier(.45,0,.55,1) infinite}
@@ -350,7 +352,7 @@ textarea.inp{height:auto;min-height:90px;padding:14px 18px;font-size:16px;line-h
 .sl .ic svg{width:20px;height:20px}
 .sl label{font-weight:800;font-size:14px;display:block;margin-bottom:2px}
 .sl output{font:700 22px var(--hd);text-align:right}
-input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:0}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:40px;background:transparent;margin:0;touch-action:none;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:12px;border-radius:9px;background:linear-gradient(90deg,var(--sc) var(--f),#0b061c var(--f))}
 input[type=range]::-moz-range-track{height:12px;border-radius:9px;background:linear-gradient(90deg,var(--sc) var(--f),#0b061c var(--f))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-8px;border-radius:50%;background:#fff;box-shadow:0 0 0 4px var(--sc),0 2px 8px rgba(0,0,0,.5)}
@@ -427,7 +429,6 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 /* ---- zoom lock ---- */
 ['gesturestart','gesturechange','gestureend'].forEach(e=>document.addEventListener(e,ev=>ev.preventDefault(),{passive:false}));
 document.addEventListener('touchmove',e=>{if(e.touches.length>1||(e.scale&&e.scale!==1))e.preventDefault()},{passive:false});
-let lastT=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastT<300&&!e.target.closest('input,textarea,select'))e.preventDefault();lastT=n},{passive:false});
 
 /* ---- data model ---- */
 const R=[
@@ -673,8 +674,8 @@ function bindTilt(){
   tl=requestAnimationFrame(loop)};
  tl=requestAnimationFrame(loop);
 }
-let sx0=null;$('#det').addEventListener('touchstart',e=>{sx0=e.touches[0].clientX},{passive:true});
-$('#det').addEventListener('touchend',e=>{if(sx0==null)return;const dx=e.changedTouches[0].clientX-sx0;sx0=null;if(Math.abs(dx)>70){dx<0?step(1):step(-1)}},{passive:true});
+let sx0=null;$('#stage').addEventListener('touchstart',e=>{sx0=e.touches[0].clientX},{passive:true});
+$('#stage').addEventListener('touchend',e=>{if(sx0==null)return;const dx=e.changedTouches[0].clientX-sx0;sx0=null;if(Math.abs(dx)>70){dx<0?step(1):step(-1)}},{passive:true});
 function step(d){const n=dIdx+d;if(n<0||n>=dList.length)return;dIdx=n;const w=$('#stage .wrapc');fillDet();const nw=$('#stage .wrapc');nw.animate([{transform:`translateX(${d*36}px) rotateY(${d*-14}deg) scale(.96)`,opacity:0},{transform:'none',opacity:1}],{duration:750,easing:'cubic-bezier(.22,1,.36,1)'});['#dName','#dYear','#dBadges'].forEach((q,i)=>$(q).animate([{opacity:0,transform:`translateX(${d*14}px)`},{opacity:1,transform:'none'}],{duration:650,delay:60+i*60,easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'}))}
 $('#dPrev').onclick=()=>step(-1);$('#dNext').onclick=()=>step(1);
 $('#dClose').onclick=()=>hideOv('#det');
