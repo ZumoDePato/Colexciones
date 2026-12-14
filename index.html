@@ -41,6 +41,7 @@ html.lk body>*:not(#lock){visibility:hidden}
 #lock .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px}
 #lock .pad button{height:76px;border-radius:50%;border:0;background:var(--panel);color:var(--ink);font-family:var(--hd);font-size:28px;font-weight:500;box-shadow:inset 0 0 0 1px var(--line);transition:transform .15s,background .15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #lock .pad button:active{transform:scale(.92);background:var(--panel2)}
+#lock .pad button.cx{font-family:var(--bd);font-size:15px;font-weight:600;color:var(--mut);background:none;box-shadow:none}
 #lock .pad button.gh{background:none;box-shadow:none;font-size:22px;color:var(--mut)}
 </style>
 <script>try{if(sessionStorage.getItem('exc-ok')!=='1')document.documentElement.classList.add('lk')}catch(e){document.documentElement.classList.add('lk')}</script>
@@ -55,25 +56,29 @@ html.lk body>*:not(#lock){visibility:hidden}
 (()=>{
  const K='exc-pin',OK='exc-ok',LEN=4,AWAY=2*60*1000;
  const el=document.getElementById('lock'),D=document.getElementById('lkD'),M=document.getElementById('lkM'),T=document.getElementById('lkT'),P=document.getElementById('lkP');
- let buf='',mode,first='',busy=false,hidAt=0;
+ let buf='',mode,first='',busy=false,hidAt=0,ch=false;
  const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
  async function h(s){s='colex:'+s;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let x=5381;for(const c of s)x=((x<<5)+x+c.charCodeAt(0))|0;return 'f'+x}}
  function dots(){[...D.children].forEach((d,i)=>d.classList.toggle('on',i<buf.length))}
  function msg(t,s){T.textContent=t;M.textContent=s}
  function bad(t){busy=true;setTimeout(()=>busy=false,470);D.classList.remove('err');void D.offsetWidth;D.classList.add('err');M.textContent=t;try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}setTimeout(()=>{buf='';dots();D.classList.remove('err')},450)}
  function show(){buf='';first='';dots();mode=get(K)?'in':'new';mode==='in'?msg('Colexcionables','Introduce tu PIN'):msg('Crea tu PIN','Elige 4 cifras para proteger tu colección');document.documentElement.classList.add('lk');el.classList.remove('off')}
- function open(){try{sessionStorage.setItem(OK,'1')}catch(e){}el.classList.add('off');setTimeout(()=>document.documentElement.classList.remove('lk'),60)}
+ function cx(v){document.getElementById('lkX').hidden=!v;document.getElementById('lkX').style.visibility=v?'visible':'hidden'}
+ function open(){ch=false;cx(false);try{sessionStorage.setItem(OK,'1')}catch(e){}el.classList.add('off');setTimeout(()=>document.documentElement.classList.remove('lk'),60)}
  async function full(){busy=true;const v=buf;
   if(mode==='in'){if(await h(v)===get(K))open();else bad('PIN incorrecto')}
+  else if(mode==='cur'){if(await h(v)===get(K)){mode='new';buf='';dots();msg('Nuevo PIN','Elige 4 cifras nuevas')}else bad('PIN incorrecto')}
   else if(mode==='new'){first=v;mode='rep';buf='';dots();msg('Repite el PIN','Confírmalo para guardarlo')}
-  else if(mode==='rep'){if(v===first){try{localStorage.setItem(K,await h(v))}catch(e){}open()}else{mode='new';first='';bad('No coinciden, vuelve a empezar');setTimeout(()=>msg('Crea tu PIN','Elige 4 cifras para proteger tu colección'),460)}}
+  else if(mode==='rep'){if(v===first){try{localStorage.setItem(K,await h(v))}catch(e){}open()}else{mode='new';first='';bad('No coinciden, vuelve a empezar');setTimeout(()=>msg(ch?'Nuevo PIN':'Crea tu PIN',ch?'Elige 4 cifras nuevas':'Elige 4 cifras para proteger tu colección'),460)}}
   if(!D.classList.contains('err'))busy=false}
- function key(k){if(busy)return;if(k==='del'){buf=buf.slice(0,-1);dots();return}if(buf.length>=LEN)return;buf+=k;dots();if(buf.length===LEN)setTimeout(full,120)}
- P.innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k?`<button type="button" data-k="${k}"${k==='del'?' class="gh" aria-label="Borrar"':''}>${k==='del'?'⌫':k}</button>`:'<span></span>').join('');
+ function key(k){if(busy)return;if(k==='cx'){if(ch){ch=false;cx(false);el.classList.add('off');setTimeout(()=>document.documentElement.classList.remove('lk'),60)}return}if(k==='del'){buf=buf.slice(0,-1);dots();return}if(buf.length>=LEN)return;buf+=k;dots();if(buf.length===LEN)setTimeout(full,120)}
+ P.innerHTML=['1','2','3','4','5','6','7','8','9','cx','0','del'].map(k=>k==='cx'?'<button type="button" data-k="cx" class="cx" id="lkX" hidden>Cancelar</button>':`<button type="button" data-k="${k}"${k==='del'?' class="gh" aria-label="Borrar"':''}>${k==='del'?'⌫':k}</button>`).join('');
  P.addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)});
  document.addEventListener('keydown',e=>{if(el.classList.contains('off'))return;if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del')});
  // volver a bloquear si la app pasa más de 2 min en segundo plano
  document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>AWAY&&get(K)){try{sessionStorage.removeItem(OK)}catch(e){}show()}});
+ window.pinChange=()=>{ch=true;buf='';first='';dots();cx(true);if(get(K)){mode='cur';msg('Cambiar PIN','Introduce tu PIN actual')}else{mode='new';msg('Nuevo PIN','Elige 4 cifras nuevas')}document.documentElement.classList.add('lk');el.classList.remove('off')};
+ cx(false);
  let ok=false;try{ok=sessionStorage.getItem(OK)==='1'}catch(e){}
  if(!ok)show();
 })();
@@ -297,6 +302,7 @@ textarea{width:100%;min-height:120px;border-radius:16px;border:0;background:#0b0
   <div class="set">
     <div class="row"><div class="ico" id="syncIco"></div><div><b id="syncT">Guardando…</b><small id="syncS">Comprobando dónde se guarda tu colección</small></div></div>
     <button class="row" id="fxT"><div class="ico"><svg class="i" viewBox="0 0 24 24" style="color:#ffcf4a"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg></div><div><b>Efectos visuales</b><small>Brillos, holográfico y partículas</small></div><span class="sw on" id="fxSw"></span></button>
+    <button class="row" id="pinCh"><div class="ico"><svg class="i" viewBox="0 0 24 24" style="color:#a77bff"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div><div><b>Cambiar PIN</b><small>El código para abrir la app</small></div></button>
     <button class="row" id="bkCopy"><div class="ico"><svg class="i" viewBox="0 0 24 24" style="color:#7cc4ff"><rect x="8" y="8" width="12" height="12" rx="3"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg></div><div><b>Copiar copia</b><small>Como texto</small></div></button>
     <button class="row" id="bkImp"><div class="ico"><svg class="i" viewBox="0 0 24 24" style="color:#4ee08a"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></div><div><b>Importar copia</b><small>Pega el texto de una copia anterior</small></div></button>
     <div id="impBox" hidden><textarea id="impTx" placeholder="Pega aquí la copia de seguridad"></textarea><button class="btn" id="impGo" style="width:100%;margin-top:10px">Importar cartas</button></div>
@@ -797,6 +803,7 @@ $('#rev').onclick=()=>{if(!$('#rev').classList.contains('go'))return;$('#rev').c
 /* ---- settings ---- */
 let fx=true;try{fx=localStorage.getItem('exc-fx')!=='0'}catch(e){}
 const setFx=()=>{document.body.classList.toggle('nofx',!fx);$('#fxSw').classList.toggle('on',fx)};setFx();
+$('#pinCh').onclick=()=>window.pinChange();
 $('#fxT').onclick=()=>{fx=!fx;try{localStorage.setItem('exc-fx',fx?'1':'0')}catch(e){}setFx()};
 $('#bkCopy').onclick=async()=>{if(!cards.length)return toast('Aún no hay cartas');try{await navigator.clipboard.writeText(bkText());toast('Copia copiada ✓')}catch(e){toast('No se pudo copiar')}};
 const bkText=()=>JSON.stringify({app:'colexcionables',v:2,fecha:new Date().toLocaleDateString('es-ES'),cards});
