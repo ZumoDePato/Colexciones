@@ -24,6 +24,61 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 </style>
 </head>
 <body>
+<!-- ============ PIN LOCK ============ -->
+<style>
+html.lk body>*:not(#lock){visibility:hidden}
+#lock{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:calc(var(--st) + 24px) 24px calc(var(--sb) + 24px);background:radial-gradient(120% 80% at 50% 0%,#2a1a66 0%,var(--bg) 60%);color:var(--ink);font-family:var(--bd);transition:opacity .5s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1);-webkit-user-select:none;user-select:none}
+#lock.off{opacity:0;transform:scale(1.04);pointer-events:none}
+#lock .lic{width:74px;height:74px;border-radius:24px;display:grid;place-items:center;font-size:36px;background:linear-gradient(150deg,var(--acc2),var(--acc));box-shadow:0 0 34px -6px var(--acc2),inset 0 0 0 1px rgba(255,255,255,.35)}
+#lock h2{margin:0;font-family:var(--hd);font-size:24px;font-weight:600;text-align:center}
+#lock p{margin:-12px 0 0;color:var(--mut);font-size:15px;text-align:center;min-height:20px}
+#lock .dots{display:flex;gap:16px;margin:4px 0 6px}
+#lock .dots i{width:16px;height:16px;border-radius:50%;border:2px solid var(--acc2);transition:background .2s,transform .25s cubic-bezier(.34,1.56,.64,1)}
+#lock .dots i.on{background:var(--acc2);transform:scale(1.15);box-shadow:0 0 12px var(--acc2)}
+#lock .dots.err{animation:lsh .45s}
+#lock .dots.err i{border-color:#ff6a8a}
+@keyframes lsh{20%,60%{transform:translateX(-10px)}40%,80%{transform:translateX(10px)}}
+#lock .pad{display:grid;grid-template-columns:repeat(3,76px);gap:14px}
+#lock .pad button{height:76px;border-radius:50%;border:0;background:var(--panel);color:var(--ink);font-family:var(--hd);font-size:28px;font-weight:500;box-shadow:inset 0 0 0 1px var(--line);transition:transform .15s,background .15s;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+#lock .pad button:active{transform:scale(.92);background:var(--panel2)}
+#lock .pad button.gh{background:none;box-shadow:none;font-size:22px;color:var(--mut)}
+</style>
+<script>try{if(sessionStorage.getItem('exc-ok')!=='1')document.documentElement.classList.add('lk')}catch(e){document.documentElement.classList.add('lk')}</script>
+<div id="lock" class="off" aria-live="polite">
+ <div class="lic">🔒</div>
+ <h2 id="lkT">Colexcionables</h2>
+ <p id="lkM">Introduce tu PIN</p>
+ <div class="dots" id="lkD"><i></i><i></i><i></i><i></i></div>
+ <div class="pad" id="lkP"></div>
+</div>
+<script>
+(()=>{
+ const K='exc-pin',OK='exc-ok',LEN=4,AWAY=2*60*1000;
+ const el=document.getElementById('lock'),D=document.getElementById('lkD'),M=document.getElementById('lkM'),T=document.getElementById('lkT'),P=document.getElementById('lkP');
+ let buf='',mode,first='',busy=false,hidAt=0;
+ const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+ async function h(s){s='colex:'+s;try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let x=5381;for(const c of s)x=((x<<5)+x+c.charCodeAt(0))|0;return 'f'+x}}
+ function dots(){[...D.children].forEach((d,i)=>d.classList.toggle('on',i<buf.length))}
+ function msg(t,s){T.textContent=t;M.textContent=s}
+ function bad(t){busy=true;setTimeout(()=>busy=false,470);D.classList.remove('err');void D.offsetWidth;D.classList.add('err');M.textContent=t;try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}setTimeout(()=>{buf='';dots();D.classList.remove('err')},450)}
+ function show(){buf='';first='';dots();mode=get(K)?'in':'new';mode==='in'?msg('Colexcionables','Introduce tu PIN'):msg('Crea tu PIN','Elige 4 cifras para proteger tu colección');document.documentElement.classList.add('lk');el.classList.remove('off')}
+ function open(){try{sessionStorage.setItem(OK,'1')}catch(e){}el.classList.add('off');setTimeout(()=>document.documentElement.classList.remove('lk'),60)}
+ async function full(){busy=true;const v=buf;
+  if(mode==='in'){if(await h(v)===get(K))open();else bad('PIN incorrecto')}
+  else if(mode==='new'){first=v;mode='rep';buf='';dots();msg('Repite el PIN','Confírmalo para guardarlo')}
+  else if(mode==='rep'){if(v===first){try{localStorage.setItem(K,await h(v))}catch(e){}open()}else{mode='new';first='';bad('No coinciden, vuelve a empezar');setTimeout(()=>msg('Crea tu PIN','Elige 4 cifras para proteger tu colección'),460)}}
+  if(!D.classList.contains('err'))busy=false}
+ function key(k){if(busy)return;if(k==='del'){buf=buf.slice(0,-1);dots();return}if(buf.length>=LEN)return;buf+=k;dots();if(buf.length===LEN)setTimeout(full,120)}
+ P.innerHTML=['1','2','3','4','5','6','7','8','9','','0','del'].map(k=>k?`<button type="button" data-k="${k}"${k==='del'?' class="gh" aria-label="Borrar"':''}>${k==='del'?'⌫':k}</button>`:'<span></span>').join('');
+ P.addEventListener('click',e=>{const b=e.target.closest('button');if(b)key(b.dataset.k)});
+ document.addEventListener('keydown',e=>{if(el.classList.contains('off'))return;if(/^[0-9]$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('del')});
+ // volver a bloquear si la app pasa más de 2 min en segundo plano
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)hidAt=Date.now();else if(hidAt&&Date.now()-hidAt>AWAY&&get(K)){try{sessionStorage.removeItem(OK)}catch(e){}show()}});
+ let ok=false;try{ok=sessionStorage.getItem(OK)==='1'}catch(e){}
+ if(!ok)show();
+})();
+</script>
+
 
 <!-- ============ CARD SYSTEM ============ -->
 <style>
