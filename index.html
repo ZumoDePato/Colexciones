@@ -46,8 +46,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .card .lv{margin-top:2cqw;font-size:6.5cqw;line-height:1;color:var(--c1);letter-spacing:1cqw;text-shadow:0 0 3cqw var(--gl)}
 .card .gem{position:absolute;left:50%;top:-6cqw;width:19cqw;height:19cqw;transform:translateX(-50%) translateZ(10px);filter:drop-shadow(0 0 3cqw var(--gl)) drop-shadow(0 2px 2px rgba(0,0,0,.6));pointer-events:none}
 .card .gem svg{width:100%;height:100%}
-.slots .card .emo,#fCard .card .emo{display:grid}
-.card .emo{display:none;position:absolute;z-index:2;right:6cqw;top:17cqw;width:27cqw;height:27cqw;place-items:center;font-size:17cqw;line-height:1;border-radius:50%;background:rgba(8,4,24,.6);box-shadow:0 0 0 .8cqw color-mix(in srgb,var(--c1) 80%,transparent),0 0 5cqw var(--gl);animation:emo 5s cubic-bezier(.45,0,.55,1) infinite}
+.card .emo{display:grid;position:absolute;z-index:2;right:6cqw;top:17cqw;width:27cqw;height:27cqw;place-items:center;font-size:17cqw;line-height:1;border-radius:50%;background:rgba(8,4,24,.6);box-shadow:0 0 0 .8cqw color-mix(in srgb,var(--c1) 80%,transparent),0 0 5cqw var(--gl);animation:emo 5s cubic-bezier(.45,0,.55,1) infinite}
 @keyframes emo{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.5cqw)}}
 .card::after{content:"";position:absolute;inset:3.2cqw;border-radius:5cqw;pointer-events:none;background:linear-gradient(115deg,transparent 22%,rgba(255,255,255,.05) 36%,rgba(255,255,255,.2) 47%,rgba(255,255,255,.05) 58%,transparent 72%);background-size:250% 250%;background-position:var(--sx,120%) 0;mix-blend-mode:screen;opacity:.0;transition:opacity .8s ease}
 .card.r-epico::after,.card.r-legendario::after,.card.r-ultra::after{opacity:1;animation:sheen 8s cubic-bezier(.45,0,.55,1) infinite}
