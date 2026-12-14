@@ -175,10 +175,7 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 
 <!-- ÁLBUM -->
 <style>
-.pages{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0 -18px;perspective:1400px}
-.pages::-webkit-scrollbar{display:none}
-.pg{flex:0 0 100%;scroll-snap-align:center;padding:4px 18px 10px}
-.sheet{transition:transform .25s cubic-bezier(.22,1,.36,1),opacity .25s;border-radius:26px;padding:22px 16px 18px;background:linear-gradient(160deg,#2a1b63,#1a1042 60%,#140c34);box-shadow:inset 0 0 0 2px rgba(190,160,255,.18),inset 0 0 60px rgba(0,0,0,.4),0 20px 40px -20px #000;transform-style:preserve-3d;will-change:transform}
+.sheet{border-radius:26px;padding:22px 16px 24px;background:linear-gradient(160deg,#2a1b63,#1a1042 60%,#140c34);box-shadow:inset 0 0 0 2px rgba(190,160,255,.18),inset 0 0 60px rgba(0,0,0,.4),0 20px 40px -20px #000;transform-style:preserve-3d;will-change:transform}
 .sheet h4{margin:0 0 14px;display:flex;justify-content:space-between;font:600 18px var(--hd)}
 .sheet h4 span{color:var(--mut);font-size:15px}
 .slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;padding-top:8px}
@@ -188,17 +185,10 @@ svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .slot.add svg{width:34px;height:34px}
 .slots .wrapc{animation:drop .9s both cubic-bezier(.22,1,.36,1)}
 @keyframes drop{from{opacity:0;transform:translateY(14px) scale(.96)}}
-.dots{display:flex;justify-content:center;gap:8px;margin:12px 0 4px}
-.dots i{width:9px;height:9px;border-radius:9px;background:#3a2b78;transition:width .6s cubic-bezier(.22,1,.36,1),background .6s}
-.dots i.on{width:26px;background:var(--acc2)}
-.pnav{display:flex;justify-content:space-between;gap:12px;margin-top:10px}
-.pnav .btn{flex:1;min-height:50px;font-size:17px}
 </style>
 <section class="view" id="v-album">
   <div class="top"><h2>Álbum</h2><span class="mut" id="albCount"></span></div>
-  <div class="pages" id="pages"></div>
-  <div class="dots" id="dots"></div>
-  <div class="pnav"><button class="btn ghost" id="pPrev">‹ Anterior</button><button class="btn ghost" id="pNext">Siguiente ›</button></div>
+  <div id="pages"></div>
 </section>
 
 <!-- COLECCIÓN / INVENTARIO -->
@@ -554,7 +544,6 @@ function go(v,push=true){
  document.querySelectorAll('nav .t').forEach(b=>b.classList.toggle('on',b.dataset.go===v));
  cur=v;window.scrollTo({top:0});
  if(push&&location.hash!=='#'+v)history.replaceState(null,'','#'+v);
- if(v==='album')requestAnimationFrame(turn);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b)go(b.dataset.go)});
 addEventListener('hashchange',()=>go(location.hash.slice(1),false));
@@ -592,30 +581,14 @@ function renderHome(){
 /* ---- render: album ---- */
 function renderAlbum(){
  const L=[...list()].sort(SORT.rareza),demo=isDemo();
- const pages=Math.max(1,Math.ceil((L.length+(demo?0:1))/6));
- let h='';
- for(let p=0;p<pages;p++){
-  let s='';
-  for(let k=0;k<6;k++){const i=p*6+k,c=L[i];
-   if(c)s+=`<div class="wrapc" style="animation-delay:${k*80}ms">${cardHTML(c,demo)}</div>`;
-   else if(i===L.length&&!demo)s+=`<button class="slot add" data-new aria-label="Añadir carta">${svg('cards')}</button>`;
-   else s+=`<div class="slot">?</div>`;}
-  h+=`<div class="pg"><div class="sheet"><h4>Página ${p+1}<span>${p+1}/${pages}</span></h4><div class="slots">${s}</div></div></div>`;
- }
- $('#pages').innerHTML=h;
- $('#dots').innerHTML=Array.from({length:pages},(_,i)=>`<i${i?'':' class="on"'}></i>`).join('');
+ let s=L.map((c,i)=>`<div class="wrapc" style="animation-delay:${Math.min(i,14)*60}ms">${cardHTML(c,demo)}</div>`).join('');
+ let n=L.length;
+ if(!demo){s+=`<button class="slot add" data-new aria-label="Añadir carta">${svg('cards')}</button>`;n++}
+ const tot=Math.max(6,Math.ceil(n/3)*3);
+ for(;n<tot;n++)s+=`<div class="slot">?</div>`;
+ $('#pages').innerHTML=`<div class="sheet"><h4>Mi álbum<span>${demo?'Ejemplo':L.length+(L.length===1?' carta':' cartas')}</span></h4><div class="slots">${s}</div></div>`;
  $('#albCount').textContent=demo?'Ejemplo':`${L.length} cartas`;
- requestAnimationFrame(turn);
 }
-const PG=$('#pages');
-function turn(){
- const w=PG.clientWidth||1,sl=PG.scrollLeft;
- [...PG.children].forEach((p,i)=>{const o=clamp((sl-i*w)/w,-1,1),sh=p.firstElementChild;sh.style.transformOrigin=o>0?'right center':'left center';const e=Math.sin(o*Math.PI/2);sh.style.transform=`rotateY(${e*-26}deg) scale(${1-Math.abs(e)*.06})`;sh.style.opacity=1-Math.abs(e)*.45});
- const cur=Math.round(sl/w);[...$('#dots').children].forEach((d,i)=>d.classList.toggle('on',i===cur));
-}
-PG.addEventListener('scroll',()=>requestAnimationFrame(turn),{passive:true});
-const pgTo=d=>{const w=PG.clientWidth;PG.scrollTo({left:clamp(Math.round(PG.scrollLeft/w)+d,0,PG.children.length-1)*w,behavior:'smooth'})};
-$('#pPrev').onclick=()=>pgTo(-1);$('#pNext').onclick=()=>pgTo(1);
 
 /* ---- render: inventory ---- */
 const SORT={
@@ -778,7 +751,7 @@ $('#ldFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)
 $('#bkImp').onclick=()=>{$('#impBox').hidden=!$('#impBox').hidden};
 $('#impGo').onclick=async()=>{try{const d=JSON.parse($('#impTx').value);const arr=Array.isArray(d)?d:d.cards;if(!Array.isArray(arr))throw 0;let n=0;for(const c of arr){if(c&&c.id&&c.nombre&&RI[c.rar]!=null){await saveCard(c);n++}}$('#impTx').value='';$('#impBox').hidden=true;renderAll();toast(`${n} cartas importadas`)}catch(e){toast('Ese texto no es una copia válida')}};
 $('#wipe').onclick=async()=>{if(!cards.length)return toast('No hay nada que borrar');if(!await ask('¿Borrar todo?','Se eliminarán todas tus cartas. No se puede deshacer.','Borrar todo'))return;for(const c of [...cards])await delCard(c.id);renderAll();toast('Colección borrada')};
-addEventListener('keydown',e=>{if($('#det').classList.contains('on')){if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);if(e.key==='Escape')hideOv('#det')}else if($('#frm').classList.contains('on')&&e.key==='Escape')hideOv('#frm');else if(cur==='album'){if(e.key==='ArrowLeft')pgTo(-1);if(e.key==='ArrowRight')pgTo(1)}});
+addEventListener('keydown',e=>{if($('#det').classList.contains('on')){if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1);if(e.key==='Escape')hideOv('#det')}else if($('#frm').classList.contains('on')&&e.key==='Escape')hideOv('#frm');});
 
 /* ---- boot ---- */
 let seen=false;try{seen=sessionStorage.getItem('exc-s')==='1'}catch(e){}
